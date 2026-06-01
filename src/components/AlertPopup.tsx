@@ -30,6 +30,7 @@ function StarRow({ label, value }: { label: string; value: number }) {
 
 export default function AlertPopup({ alert, isResponding, onRespond }: Props) {
   const review = alert.reviewId;
+  const ratings = review?.ratings;
 
   return (
     // Full-screen overlay — pointer-events-all blocks everything beneath
@@ -71,16 +72,18 @@ export default function AlertPopup({ alert, isResponding, onRespond }: Props) {
           </div>
 
           {/* Ratings breakdown */}
-          <div className="rounded-xl border border-white/10 bg-white/5 px-4 py-3 space-y-2">
-            <p className="text-xs font-semibold uppercase tracking-widest text-white/40">Ratings</p>
-            <StarRow label="Food Quality" value={review.ratings.foodQuality} />
-            <StarRow label="Service" value={review.ratings.service} />
-            <StarRow label="Ambiance" value={review.ratings.ambiance} />
-            <StarRow label="Environment" value={review.ratings.environment} />
-          </div>
+          {ratings && (
+            <div className="rounded-xl border border-white/10 bg-white/5 px-4 py-3 space-y-2">
+              <p className="text-xs font-semibold uppercase tracking-widest text-white/40">Ratings</p>
+              <StarRow label="Food Quality" value={ratings.foodQuality} />
+              <StarRow label="Service" value={ratings.service} />
+              <StarRow label="Ambiance" value={ratings.ambiance} />
+              <StarRow label="Environment" value={ratings.environment} />
+            </div>
+          )}
 
           {/* What went wrong */}
-          {review.whatWentWrong.length > 0 && (
+          {review?.whatWentWrong?.length ? (
             <div className="rounded-xl border border-red-500/25 bg-red-950/40 px-4 py-3">
               <p className="mb-2 text-xs font-semibold uppercase tracking-widest text-red-400">
                 What Went Wrong
@@ -94,17 +97,17 @@ export default function AlertPopup({ alert, isResponding, onRespond }: Props) {
                 ))}
               </ul>
             </div>
-          )}
+          ) : null}
 
           {/* Additional comments */}
-          {review.additionalComments && (
+          {review?.additionalComments ? (
             <div className="rounded-xl border border-white/10 bg-white/5 px-4 py-3">
               <p className="mb-1 text-xs font-semibold uppercase tracking-widest text-white/40">
                 Comment
               </p>
               <p className="text-sm italic text-white/80">&ldquo;{review.additionalComments}&rdquo;</p>
             </div>
-          )}
+          ) : null}
         </div>
 
         {/* Footer */}

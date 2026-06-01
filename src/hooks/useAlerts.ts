@@ -30,7 +30,7 @@ export type AlertReview = {
 
 export type Alert = {
   _id: string;
-  reviewId: AlertReview;
+  reviewId: AlertReview | null;
   customerName: string;
   customerEmail: string;
   customerPhone: string;
@@ -60,8 +60,29 @@ export function useAlerts(accessToken: string | null) {
       const json = await res.json();
 
       if (json.success && json.count > 0 && Array.isArray(json.data)) {
-        // Show the first pending alert; we only surface one at a time
-        setCurrentAlert(json.data[0] as Alert);
+        const firstAlert = json.data[0] as Partial<Alert> | undefined;
+
+        if (firstAlert && typeof firstAlert._id === "string") {
+          // Keep alert visible even if review details are partially missing.
+          setCurrentAlert({
+            _id: firstAlert._id,
+            reviewId:
+              firstAlert.reviewId && typeof firstAlert.reviewId === "object"
+                ? (firstAlert.reviewId as AlertReview)
+                : null,
+            customerName: firstAlert.customerName ?? "Unknown",
+            customerEmail: firstAlert.customerEmail ?? "",
+            customerPhone: firstAlert.customerPhone ?? "",
+            averageRating:
+              typeof firstAlert.averageRating === "number"
+                ? firstAlert.averageRating
+                : 0,
+            status: firstAlert.status ?? "pending",
+            createdAt: firstAlert.createdAt ?? new Date().toISOString(),
+          });
+        } else {
+          setCurrentAlert(null);
+        }
       } else {
         setCurrentAlert(null);
       }
