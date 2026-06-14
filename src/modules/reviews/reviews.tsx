@@ -67,6 +67,51 @@ type ReviewsProps = {
   session: AuthSession;
 };
 
+type ReviewItemApiShape = ReviewItem & {
+  created_at?: string;
+  updated_at?: string;
+  reviewedOn?: string;
+  reviewed_on?: string;
+};
+
+function normalizeReviewDates(review: ReviewItemApiShape): ReviewItem {
+  const createdAt =
+    review.createdAt ??
+    review.created_at ??
+    review.reviewedOn ??
+    review.reviewed_on ??
+    review.updatedAt ??
+    review.updated_at;
+
+  const updatedAt = review.updatedAt ?? review.updated_at;
+
+  return {
+    ...review,
+    createdAt,
+    updatedAt,
+  };
+}
+
+function formatReviewedOn(dateValue?: string) {
+  if (!dateValue) {
+    return "—";
+  }
+
+  const parsedDate = new Date(dateValue);
+
+  if (Number.isNaN(parsedDate.getTime())) {
+    return "—";
+  }
+
+  return new Intl.DateTimeFormat("en-US", {
+    month: "short",
+    day: "2-digit",
+    year: "numeric",
+    hour: "2-digit",
+    minute: "2-digit",
+  }).format(parsedDate);
+}
+
 export default function Reviews({ session }: ReviewsProps) {
   const [reviews, setReviews] = useState<ReviewItem[]>([]);
   const [isLoading, setIsLoading] = useState(true);
@@ -136,7 +181,7 @@ export default function Reviews({ session }: ReviewsProps) {
         return;
       }
 
-      setReviews(result.data);
+      setReviews(result.data.map((item) => normalizeReviewDates(item as ReviewItemApiShape)));
       setPageInfo({
         page: result.page ?? 1,
         perPage: result.per_page ?? 10,
@@ -226,6 +271,15 @@ export default function Reviews({ session }: ReviewsProps) {
         );
       },
     },
+    {
+      key: "createdAt",
+      label: "Reviewed On",
+      sortable: true,
+      width: "220px",
+      render: (value) => {
+        return formatReviewedOn(value as string | undefined);
+      },
+    },
   ];
 
   const mobileColumns: Column<ReviewItem>[] = [
@@ -248,6 +302,17 @@ export default function Reviews({ session }: ReviewsProps) {
             {ratingValue.toFixed(1)}
           </span>
         );
+      },
+    },
+    {
+      key: "createdAt",
+      label: "Reviewed On",
+      sortable: true,
+      width: "150px",
+      render: (value) => {
+        const formattedDate = formatReviewedOn(value as string | undefined);
+
+        return <span className="text-[11px] text-white/80">{formattedDate}</span>;
       },
     },
   ];
@@ -288,7 +353,7 @@ export default function Reviews({ session }: ReviewsProps) {
         return;
       }
 
-      setSelectedReview(result.data);
+      setSelectedReview(normalizeReviewDates(result.data as ReviewItemApiShape));
     } catch {
       setDetailError("Network error while loading review details.");
     } finally {
@@ -442,6 +507,10 @@ export default function Reviews({ session }: ReviewsProps) {
                   <div className="rounded-xl border border-white/15 bg-white/5 p-3">
                     <p className="text-xs uppercase tracking-[0.15em] text-white/65">Phone</p>
                     <p className="mt-1 text-sm text-white/85">{selectedReview.phone || "—"}</p>
+                  </div>
+                  <div className="rounded-xl border border-white/15 bg-white/5 p-3 md:col-span-2">
+                    <p className="text-xs uppercase tracking-[0.15em] text-white/65">Reviewed On</p>
+                    <p className="mt-1 text-sm text-white/85">{formatReviewedOn(selectedReview.createdAt)}</p>
                   </div>
                 </div>
 
